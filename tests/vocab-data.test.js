@@ -259,8 +259,8 @@ test("planned Translation Match expansion adds 144 append-only cards", () => {
   // core_advanced, שטויות and שתוי onto conversation_glue, זכוכית onto
   // home_everyday_life, שפם onto pharmacy_personal_care, and כריש הלוואות onto
   // finance_investing. All seven are ordinary playable tiles.
-  assert.equal(vocabulary.length, 2214);
-  assert.equal(vocabulary.filter((word) => word.availability?.translationQuiz).length, 2124);
+  assert.equal(vocabulary.length, 2215);
+  assert.equal(vocabulary.filter((word) => word.availability?.translationQuiz).length, 2125);
   assert.equal(expansion.length, 144);
   assert.deepEqual(countsByCategory, {
     core_advanced: 36,

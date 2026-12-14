@@ -20600,6 +20600,46 @@ const SEVEN_WORD_SENTENCES = [
   }),
 ];
 
+const ZOEF_SENTENCES = [
+  buildReviewedSentence({
+    id: "colloquial_230", emoji: "😠", category: "colloquial", difficulty: 2, wordOrderDecision: "fixed",
+    hebrew: "למה עידו זועף?", hebrewNiqqud: "לָמָּה עִדּוֹ זוֹעֵף?", english: "Why is Ido scowling?",
+    hebrewTokenPairs: [["למה", "לָמָּה"], ["עידו", "עִדּוֹ"], ["זועף", "זוֹעֵף"]],
+    englishTokens: ["Why", "is Ido", "scowling"],
+    hebrewDistractorPairs: [["איפה", "אֵיפֹה"], ["הוא", "הוּא"], ["מחייך", "מְחַיֵּךְ"]],
+    englishDistractors: ["Where", "is he", "smiling"],
+    notes: "זוֹעֵף (zo'ef), root ז־ע־ף, is the masculine singular present participle of לזעוף. Here it means scowling or looking visibly irritated. It can describe a grumpy mood without labeling someone's permanent personality. The related זְעוּף (ze'uf, sullen) is a different form. Morphology: https://www.pealim.com/dict/519-lizof/"
+  }),
+  buildReviewedSentence({
+    id: "colloquial_231", emoji: "😒", category: "colloquial", difficulty: 2, wordOrderDecision: "alternates",
+    hebrew: "אחי, אתה נראה זועף.", hebrewNiqqud: "אָחִי, אַתָּה נִרְאֶה זוֹעֵף.", english: "Dude, you look grumpy.",
+    hebrewTokenPairs: [["אחי", "אָחִי"], ["אתה", "אַתָּה"], ["נראה", "נִרְאֶה"], ["זועף", "זוֹעֵף"]],
+    englishTokens: ["Dude", "you", "look", "grumpy"],
+    hebrewDistractorPairs: [["היא", "הִיא"], ["נשמעת", "נִשְׁמַעַת"], ["רגועה", "רְגוּעָה"]],
+    englishDistractors: ["she", "sounds", "calm"],
+    hebrewOrderAlternates: [{ text: "אתה נראה זועף, אחי.", textNiqqud: "אַתָּה נִרְאֶה זוֹעֵף, אָחִי.", order: [1, 2, 3, 0] }],
+    notes: "אחי literally means 'my brother' and is a casual address like 'dude' or 'bro.' The masculine address fixes the agreement. נראה זועף describes an irritated expression. The casual address אחי is natural at either end of the sentence."
+  }),
+  buildReviewedSentence({
+    id: "colloquial_232", emoji: "😴", category: "colloquial", difficulty: 2, wordOrderDecision: "fixed",
+    hebrew: "עידו לא זועף, הוא פשוט עייף.", hebrewNiqqud: "עִדּוֹ לֹא זוֹעֵף, הוּא פָּשׁוּט עָיֵף.", english: "Ido is not scowling, he is just tired.",
+    hebrewTokenPairs: [["עידו", "עִדּוֹ"], ["לא", "לֹא"], ["זועף", "זוֹעֵף"], ["הוא", "הוּא"], ["פשוט", "פָּשׁוּט"], ["עייף", "עָיֵף"]],
+    englishTokens: ["Ido", "is not", "scowling", "he", "is just", "tired"],
+    hebrewDistractorPairs: [["היא", "הִיא"], ["כבר", "כְּבָר"], ["מחייכת", "מְחַיֶּכֶת"], ["באמת", "בֶּאֱמֶת"], ["רעבה", "רְעֵבָה"]],
+    englishDistractors: ["she", "is already", "smiling", "is really", "hungry"],
+    notes: "פשוט here means 'just' or 'simply': a casual correction of someone's reading of Ido's expression. Moving פשוט into the first clause would change what it qualifies; reversing the clauses changes the correction's discourse structure."
+  }),
+  buildReviewedSentence({
+    id: "colloquial_233", emoji: "🎤", category: "colloquial", difficulty: 2, wordOrderDecision: "fixed",
+    hebrew: "היא זועפת כי ביטלו את ההופעה.", hebrewNiqqud: "הִיא זוֹעֶפֶת כִּי בִּטְּלוּ אֶת הַהוֹפָעָה.", english: "She is scowling because they canceled the show.",
+    hebrewTokenPairs: [["היא", "הִיא"], ["זועפת", "זוֹעֶפֶת"], ["כי", "כִּי"], ["ביטלו", "בִּטְּלוּ"], ["את ההופעה", "אֶת הַהוֹפָעָה"]],
+    englishTokens: ["She", "is scowling", "because", "they canceled", "the show"],
+    hebrewDistractorPairs: [["הוא", "הוּא"], ["מחייך", "מְחַיֵּךְ"], ["אבל", "אֲבָל"], ["דחו", "דָּחוּ"], ["את הפגישה", "אֶת הַפְּגִישָׁה"]],
+    englishDistractors: ["He", "is smiling", "but", "they postponed", "the meeting"],
+    notes: "זוֹעֶפֶת (zo'efet) is the feminine singular present form. The canceled show supplies a reason for her current irritation. Fronting a כי clause here is marked rather than neutral conversational Hebrew."
+  }),
+];
+
 SENTENCE_BANK.push(
   ...INBAL_SENTENCES,
   ...INAT_SENTENCES,
@@ -20634,7 +20674,8 @@ SENTENCE_BANK.push(
   ...KILL_VERB_SENTENCES,
   ...PRAGMATICS_SENTENCES,
   ...INTERMEDIATE_PRACTICAL_SENTENCES,
-  ...SEVEN_WORD_SENTENCES
+  ...SEVEN_WORD_SENTENCES,
+  ...ZOEF_SENTENCES
 );
 
 function cloneSentence(item) {

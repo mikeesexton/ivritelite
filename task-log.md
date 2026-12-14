@@ -21,6 +21,22 @@ split, and it conflicts on every overlapping session.
 **Risks / regressions to check:** <What could break or degrade>
 ```
 
+### 2026-12-14 16:48 EST — Publish זועף vocabulary and Ido practice
+
+**Requested:** Push and deploy the completed זועף addition.
+**Files changed:** `task-log.md` — recorded release authorization and preflight. Release includes the preceding entry's vocabulary card, four colloquial sentences, Ido route/topic, regression checks and three cache-key updates.
+**Behavior changed:** Publishes the new content through the existing `main` → GitHub Pages workflow for `ivritelite.app`; deployment is gated by the workflow's full test job.
+**Tests run:** Implementation `npm test` — 534/534 passed; final append-order focused checks — 182/182 passed. Deployment preflight `node --test tests/cache-bust.test.js` — 4/4 passed; `git diff --check` — passed. `git fetch origin` and `git rev-list --left-right --count HEAD...origin/main` — no divergence (0/0).
+**Risks / regressions to check:** Confirm GitHub Pages workflow completion and live asset content after push. New material remains subject to weighted question selection.
+
+### 2026-12-14 16:49 EST — Add זועף and Ido colloquial practice
+
+**Requested:** Familiarize with Ivrit Elite and add the newly learned זוֹעֵף / זועף (grumpy), with several colloquial sentences weighted toward Ido; preserve the distinction from זְעוּף. No push or deployment requested.
+**Files changed:** `vocab-data.js` — appended one playable grumpy card to Emotional Nuance. `app/character-data.js` — added the exact word to Ido's route and Small Talk & Reactions topic. `sentence-bank-data.js` — appended four reviewed colloquial rows (230–233), including the feminine זוֹעֶפֶת, a natural vocative-order alternate, compact bilingual chips, distractors, and nuance notes. `index.html` — bumped all three shipped assets to `20261214a`. `tests/fixtures/vocab-id-baseline.json` — regenerated in deck order; exactly one addition, no changed existing ids. Existing vocabulary, sentence and coverage tests — updated totals. `tests/character-mission.test.js` — added a runtime regression for selected-topic access, ownership, sentence preparation, audience and weighting. `task-log.md` — this entry.
+**Behavior changed:** זועף is available in Translation Match via Ido's Small Talk & Reactions selection (and its original Emotional Nuance shelf). Four new sentence exercises receive his colloquial weighting without exclusive reservation. Examples describe current irritation or an expression, not a permanent personality. Morphology checked against https://www.pealim.com/dict/519-lizof/ and usage against https://milononline.net/זועף.
+**Tests run:** Baseline `npm test` — initial restricted-server failure; rerun with local-server permission passed 533/533. `node --test tests/sentence-bank-data.test.js tests/character-mission.test.js tests/vocab-data.test.js` — 212/212 passed after updating totals. `npm run report:characters` — passed; Ido owns 210 vocabulary cards and 273 sentences, with 1,027 sentences available after withholding. Full `npm test` — 534/534 passed, including rendered Chrome layout tests; intermediate runs identified the expected coverage-total update and one transient test-worker exit without an assertion, resolved on rerun. After placing the new tranche last in the append list, `node --test tests/sentence-bank-data.test.js tests/character-mission.test.js` — 182/182 passed. `git diff --check` — passed.
+**Risks / regressions to check:** Runtime tests verify the topic and prepared gameplay pools; no manual end-to-end selection of a new item through the UI was performed. Weighted random selection does not guarantee an immediate new question. Changes remain local and uncommitted; nothing pushed or deployed.
+
 ### 2026-10-17 18:44 EDT — Deploy approved mobile character-page cleanup
 
 **Requested:** Deploy the approved compact character-page changes.

@@ -52,7 +52,7 @@ test("reviewed coverage ids must resolve to real sentences", () => {
 
 test("production coverage stays measurable and every reviewed id resolves", () => {
   const report = productionReport();
-  assert.equal(report.records.length, 2214);
+  assert.equal(report.records.length, 2215);
   // The four coverage tranches pulled twelve more vocabulary cards from
   // unsupported into exact by giving them a sentence context.
   //
@@ -84,7 +84,7 @@ test("production coverage stays measurable and every reviewed id resolves", () =
   // carried by a sentence in the same commit that spells the headword itself:
   // דילוג, גיוון, שטויות, שתוי, זכוכית, שפם and כריש הלוואות. It pulls no
   // existing card across, so unsupported does not move.
-  assert.equal(report.records.filter((record) => record.status === "exact").length, 1081);
+  assert.equal(report.records.filter((record) => record.status === "exact").length, 1082);
   assert.equal(report.records.filter((record) => record.status === "reviewed").length, 0);
   assert.equal(report.records.filter((record) => record.status === "unsupported").length, 1133);
 });

@@ -2632,6 +2632,36 @@ function loadCharacterModuleWithContent() {
   return { ...context.IvriQuestApp, context, runtime };
 }
 
+test("זועף reaches Ido's selected small-talk pool and prepared sentence deck", () => {
+  const { character, characterData, runtime, context } = loadCharacterModuleWithContent();
+  runtime.characterState = {
+    dailyChoice: "ido",
+    mission: { active: true, focus: ["small_talk", "slang_online", "dating"], characterId: "ido" },
+  };
+  const word = runtime.baseVocabulary.find((entry) => entry.he === "זועף");
+  assert.equal(word?.en, "grumpy");
+  assert.equal(word?.availability?.translationQuiz, true);
+  const route = characterData.getCharacter("ido").route;
+  assert.equal(characterData.ownsItem(route, "vocab", word), true);
+  assert.equal(character.isOutsideFocus("vocab", word), false);
+  assert.ok(character.getContentWeight("vocab", word) > 1);
+  runtime.characterState.mission.focus = ["slang_online", "dating", "cooking"];
+  assert.equal(character.isOutsideFocus("vocab", word), true);
+  runtime.characterState.mission.focus = ["small_talk", "slang_online", "dating"];
+
+  vm.runInContext(fs.readFileSync(path.join(PROJECT_ROOT, "app/sentence-bank.js"), "utf8"), context);
+  const deck = context.IvriQuestApp.sentenceBank.prepareSentenceBankDeck(runtime.sentenceBankDeck);
+  for (const id of ["colloquial_230", "colloquial_231", "colloquial_232", "colloquial_233"]) {
+    const sentence = deck.find((entry) => entry.id === id);
+    assert.ok(sentence, `${id} must survive preparation`);
+    assert.equal(characterData.ownsItem(route, "sentence", sentence), true);
+    assert.equal(characterData.getItemAudience("sentence", sentence), null);
+    assert.equal(character.isOutsideFocus("sentence", sentence), false);
+    assert.ok(character.getContentWeight("sentence", sentence) > 1);
+    assert.match(sentence.hebrewNiqqud, /זוֹעֵף|זוֹעֶפֶת/);
+  }
+});
+
 test("the headword matcher allows clitics and refuses inflection", () => {
   const { hebrew } = loadCharacterModuleWithContent();
 

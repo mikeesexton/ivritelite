@@ -1490,15 +1490,15 @@ const EXPANSION_GENDER_ALTERNATE_IDS = [
   "everyday_125",
 ];
 
-test("sentence bank data exposes 1,268 complete entries with notes, distractors, and tokens", () => {
+test("sentence bank data exposes 1,272 complete entries with notes, distractors, and tokens", () => {
   const api = loadSentenceBankApi();
   assert.ok(api);
   assert.equal(typeof api.getSentenceBank, "function");
 
   const entries = api.getSentenceBank();
-  assert.equal(entries.length, 1268);
-  assert.equal(new Set(entries.map((entry) => entry.id)).size, 1268);
-  assert.equal(entries.filter((entry) => String(entry.notes || "").trim()).length, 1268);
+  assert.equal(entries.length, 1272);
+  assert.equal(new Set(entries.map((entry) => entry.id)).size, 1272);
+  assert.equal(entries.filter((entry) => String(entry.notes || "").trim()).length, 1272);
 
   entries.forEach((entry) => {
     assert.ok(entry.id);
@@ -1634,7 +1634,7 @@ test("sentence bank expansion adds the planned category and difficulty mix", () 
   // practical tranche adds 16 shared everyday rows. The seven-word tranche adds
   // 14: 8 everyday (one of them inbal_), 3 colloquial, 2 professional, 1 formal.
   assert.deepEqual(categoryCounts, {
-    colloquial: 269,
+    colloquial: 273,
     everyday: 574,
     professional: 244,
     formal: 181,

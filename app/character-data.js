@@ -779,6 +779,7 @@ characterData.characters = characterData.characters || Object.freeze({
         // its full 70 cards while the pool shrank around it — 42-45% of a narrow
         // selection against 20-23% for the topic the learner actually chose.
       ]),
+      vocabWords: Object.freeze(["זועף"]),
       sentenceCategories: Object.freeze(["colloquial"]),
       sentenceStyles: Object.freeze(["whatsapp"]),
       // A camp/LGBTQ+ slang tranche authored into the shared `colloquial` bank,
@@ -855,6 +856,7 @@ characterData.characters = characterData.characters || Object.freeze({
         labelEn: "Small Talk & Reactions",
         labelHe: "שיחות חולין ותגובות",
         categories: Object.freeze(["conversation_glue"]),
+        words: Object.freeze(["זועף"]),
       }),
       Object.freeze({
         // Youth culture and the digital layer it lives on are one register: the
