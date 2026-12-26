@@ -266,6 +266,7 @@ bootstrapData.I18N = bootstrapData.I18N || {
       tipSelectHebrewFirst: "Tip: select the Hebrew first to hear it aloud.",
       playPromptAria: "Play Hebrew prompt",
       playPromptTitle: "Play Hebrew prompt",
+      playbackFailed: "Audio could not play. Try again or check your device’s Hebrew voice.",
     },
     feedback: {
       correctResult: "Correct",
@@ -719,6 +720,7 @@ bootstrapData.I18N = bootstrapData.I18N || {
       tipSelectHebrewFirst: "טיפ: בחר קודם את העברית כדי לשמוע אותה מוקראת.",
       playPromptAria: "השמע את ההנחיה בעברית",
       playPromptTitle: "השמע את ההנחיה בעברית",
+      playbackFailed: "לא ניתן להשמיע. נסו שוב או בדקו את הקול בעברית במכשיר.",
     },
     feedback: {
       correctResult: "נכון",

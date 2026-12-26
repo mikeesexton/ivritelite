@@ -357,6 +357,7 @@ globalThis.__appTestExports = {
     Promise,
     URLSearchParams,
     innerWidth: Number(options.innerWidth || 0),
+    navigator: options.navigator,
     setTimeout: trackedSetTimeout,
     clearTimeout: trackedClearTimeout,
     setInterval: trackedSetInterval,
@@ -414,6 +415,7 @@ globalThis.__appTestExports = {
           lang: utterance.lang,
           voiceName: utterance.voice?.name || "",
           voiceLang: utterance.voice?.lang || "",
+          rate: utterance.rate ?? 1,
         });
       },
       cancel() {
@@ -1096,6 +1098,31 @@ test("shema home tile is only shown when a Hebrew voice is available", () => {
   const withoutVoice = loadAppHarness([], [], [], { speechVoices: [] });
   withoutVoice.app.ui.renderHomeState();
   assert.equal(withoutVoice.document.querySelector("#homeShemaBtn").classList.contains("hidden"), true);
+});
+
+test("iPhone listening controls remain playable when the voice inventory is empty", () => {
+  const sentence = {
+    id: "sb-ios-1", category: "everyday", difficulty: 2,
+    english: "How are you?", hebrew: "מה שלומך?", hebrew_niqqud: "מַה שְׁלוֹמְךָ?",
+    english_tokens: ["How", "are", "you"], hebrew_tokens: ["מה", "שלומך"],
+    english_distractors: ["when", "we"], hebrew_distractors: ["מתי", "אנחנו"],
+  };
+  const harness = loadAppHarness([], [], [], { sentenceBank: [sentence], speechVoices: [], navigator: { userAgent: "iPhone" } });
+  const { app, document, state } = harness;
+  app.ui.renderHomeState();
+  assert.equal(document.querySelector("#homeShemaBtn").classList.contains("hidden"), false);
+  state.mode = "sentenceBank";
+  state.sentenceBank.active = true;
+  state.sentenceBank.shemaMode = true;
+  harness.nextSentenceBankQuestion();
+  const buttons = document.querySelector("#choiceContainer").querySelectorAll(".shema-play-btn");
+  buttons[0].click();
+  buttons[1].click();
+  assert.equal(harness.speechSpeakLog.length, 3);
+  assert.ok(harness.speechSpeakLog.every(entry => entry.lang === "he-IL" && entry.voiceName === ""));
+  assert.equal(harness.speechSpeakLog[1].rate, 1);
+  assert.equal(harness.speechSpeakLog[2].rate, 0.65);
+  assert.equal(harness.speechSpeakLog[1].text, harness.speechSpeakLog[2].text);
 });
 
 test("binyanim answers update simple game mode analytics", () => {

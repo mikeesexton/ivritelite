@@ -7,9 +7,18 @@ const vm = require("node:vm");
 function loadSpeechHarness(options = {}) {
   const speakLog = [];
   let cancelCount = 0;
+  let resumeCount = 0;
+  let voices = Array.isArray(options.voices) ? options.voices : [{ lang: "he-IL", name: "Hebrew Test" }];
+  const utterances = [];
+  const feedback = [];
+  const timers = new Map();
+  let timerId = 0;
 
   const context = {
     console,
+    navigator: options.navigator,
+    setTimeout(fn) { timers.set(++timerId, fn); return timerId; },
+    clearTimeout(id) { timers.delete(id); },
     SpeechSynthesisUtterance: options.noUtterance ? undefined : class FakeSpeechSynthesisUtterance {
       constructor(text) {
         this.text = text;
@@ -19,9 +28,11 @@ function loadSpeechHarness(options = {}) {
     },
     speechSynthesis: options.noSpeechSynthesis ? undefined : {
       _listeners: {},
-      getVoices() {
-        return Array.isArray(options.voices) ? options.voices : [{ lang: "he-IL", name: "Hebrew Test" }];
-      },
+      speaking: false,
+      pending: false,
+      paused: options.paused === true,
+      getVoices() { return voices; },
+      resume() { resumeCount += 1; this.paused = false; },
       addEventListener(type, handler) {
         this._listeners[type] = handler;
       },
@@ -29,6 +40,8 @@ function loadSpeechHarness(options = {}) {
         delete this._listeners[type];
       },
       speak(utterance) {
+        utterances.push(utterance);
+        this.speaking = true;
         speakLog.push({
           text: utterance.text,
           lang: utterance.lang,
@@ -38,6 +51,8 @@ function loadSpeechHarness(options = {}) {
       },
       cancel() {
         cancelCount += 1;
+        this.speaking = false;
+        if (options.cancelEmitsError) utterances.at(-1)?.onerror?.({ error: "canceled" });
       },
     },
     IvriQuestApp: {
@@ -52,6 +67,8 @@ function loadSpeechHarness(options = {}) {
             return options.uiLocked === true;
           },
           renderAll() {},
+          t(key) { return key; },
+          setFeedback(value) { feedback.push(value); },
         },
       },
     },
@@ -66,6 +83,12 @@ function loadSpeechHarness(options = {}) {
   return {
     speech: context.IvriQuestApp.speech,
     speakLog,
+    utterances,
+    feedback,
+    timers,
+    setVoices(next) { voices = next; },
+    fireTimer() { const fn = timers.values().next().value; fn?.(); },
+    getResumeCount() { return resumeCount; },
     getCancelCount() {
       return cancelCount;
     },
@@ -101,7 +124,7 @@ test("buildHebrewSpeechText prefers explicit override, then niqqud, then plain",
   );
 });
 
-test("isSupported requires a Hebrew voice and utterance support", () => {
+test("desktop support requires a Hebrew voice and utterance support", () => {
   const supported = loadSpeechHarness();
   assert.equal(supported.speech.isSupported(), true);
 
@@ -114,7 +137,7 @@ test("isSupported requires a Hebrew voice and utterance support", () => {
   assert.equal(noUtterance.speech.isSupported(), false);
 });
 
-test("speak cancels prior speech and uses the Hebrew voice", () => {
+test("speak leaves an idle queue intact, cancels prior speech and uses the Hebrew voice", () => {
   const { speech, speakLog, getCancelCount } = loadSpeechHarness();
 
   const payload = speech.buildSpeechPayload({
@@ -124,7 +147,7 @@ test("speak cancels prior speech and uses the Hebrew voice", () => {
   });
 
   assert.equal(speech.speak(payload), true);
-  assert.equal(getCancelCount(), 1);
+  assert.equal(getCancelCount(), 0);
   assert.equal(speakLog.length, 1);
   assert.deepEqual(speakLog[0], {
     text: "שָׁלוֹם",
@@ -132,6 +155,9 @@ test("speak cancels prior speech and uses the Hebrew voice", () => {
     voiceName: "Hebrew Test",
     voiceLang: "he-IL",
   });
+  assert.equal(speech.speak(payload), true);
+  assert.equal(getCancelCount(), 1);
+  assert.equal(speakLog.length, 2);
 });
 
 test("speak no-ops when speech is disabled or the UI is locked", () => {
@@ -239,4 +265,87 @@ test("buildHebrewSpeechText applies TTS respellings to every text source", () =>
     }).normalize("NFC"),
     nfc("הַתּוֹכְנִית")
   );
+});
+
+
+test("playback refreshes the native voice after its inventory changes and resumes a paused queue", () => {
+  const harness = loadSpeechHarness({ paused: true, voices: [{ lang: "he-IL", name: "Old" }] });
+  const { speech, speakLog } = harness;
+  speech.primeVoices();
+  harness.setVoices([{ lang: "iw_IL", name: "Fresh", localService: true }]);
+  assert.equal(speech.speak(speech.buildSpeechPayload({ plain: "שלום" })), true);
+  assert.equal(speakLog[0].voiceName, "Fresh");
+  assert.equal(harness.getResumeCount(), 1);
+});
+
+test("iPhone and desktop-mode iPad can request the system Hebrew voice when none is enumerated", () => {
+  for (const navigator of [{ userAgent: "iPhone" }, { platform: "MacIntel", maxTouchPoints: 5 }]) {
+    const { speech, speakLog, utterances } = loadSpeechHarness({ navigator, voices: [] });
+    assert.equal(speech.isSupported(), true);
+    assert.equal(speech.speak(speech.buildSpeechPayload({ plain: "שלום" }), { force: true, rate: 0.65 }), true);
+    assert.equal(speakLog[0].lang, "he-IL");
+    assert.equal(speakLog[0].voiceName, "");
+    assert.equal(utterances[0].rate, 0.65);
+  }
+});
+
+test("voice failure retries with a fresh alternate and preserves sentence and slow rate", () => {
+  const { speech, utterances, feedback, timers } = loadSpeechHarness({ voices: [
+    { lang: "he-IL", name: "Remote", localService: false },
+    { lang: "he-IL", name: "Local", localService: true },
+  ] });
+  speech.speak(speech.buildSpeechPayload({ plain: "מה שלומך היום?" }), { force: true, rate: 0.65 });
+  assert.equal(utterances[0].voice.name, "Local");
+  utterances[0].onerror({ error: "voice-unavailable" });
+  assert.equal(utterances[1].voice.name, "Remote");
+  assert.equal(utterances[1].text, utterances[0].text);
+  assert.equal(utterances[1].rate, 0.65);
+  utterances[1].onstart();
+  assert.equal(timers.size, 0);
+  utterances[1].onend();
+  assert.equal(feedback.length, 0);
+});
+
+test("stalled playback retries once without an explicit voice and reports failure", () => {
+  const { speech, utterances, feedback, timers, fireTimer } = loadSpeechHarness({ cancelEmitsError: true });
+  speech.speak(speech.buildSpeechPayload({ plain: "שלום" }), { force: true });
+  fireTimer();
+  assert.equal(utterances.length, 2);
+  assert.equal(utterances[1].voice, null);
+  fireTimer();
+  assert.equal(utterances.length, 2);
+  assert.equal(timers.size, 0);
+  assert.equal(feedback[0].sentence, "speech.playbackFailed");
+});
+
+test("navigation cancels pending speech and stale callbacks cannot replay the old question", () => {
+  const { speech, utterances, timers, feedback } = loadSpeechHarness({ cancelEmitsError: true });
+  speech.speak(speech.buildSpeechPayload({ plain: "שלום" }), { force: true });
+  speech.cancel();
+  utterances[0].onerror({ error: "voice-unavailable" });
+  assert.equal(utterances.length, 1);
+  assert.equal(timers.size, 0);
+  assert.equal(feedback.length, 0);
+});
+
+test("autoplay denial does not keep retrying against the browser's gesture requirement", () => {
+  const { speech, utterances, feedback } = loadSpeechHarness();
+  speech.speak(speech.buildSpeechPayload({ plain: "שלום" }), { force: true });
+  utterances[0].onerror({ error: "not-allowed" });
+  assert.equal(utterances.length, 1);
+  assert.equal(feedback[0].sentence, "speech.playbackFailed");
+});
+
+
+test("a new tap tries the fallback directly after a failed asynchronous retry", () => {
+  const { speech, utterances } = loadSpeechHarness();
+  const payload = speech.buildSpeechPayload({ plain: "שלום" });
+  speech.speak(payload, { force: true });
+  utterances[0].onerror({ error: "voice-unavailable" });
+  utterances[1].onerror({ error: "not-allowed" });
+  speech.speak(payload, { force: true });
+  assert.equal(utterances.length, 3);
+  assert.equal(utterances[2].voice, null);
+  utterances[2].onstart();
+  utterances[2].onend();
 });

@@ -116,14 +116,6 @@ function containsHebrew(text) {
   return /[\u0590-\u05FF]/.test(String(text || ""));
 }
 
-function getVoiceCache() {
-  const runtime = getRuntime();
-  if (!Array.isArray(runtime.speechVoiceCache)) {
-    runtime.speechVoiceCache = [];
-  }
-  return runtime.speechVoiceCache;
-}
-
 function loadVoices() {
   const synth = getSpeechSynthesis();
   if (!synth) return [];
@@ -180,9 +172,10 @@ speech.primeVoices = speech.primeVoices || function primeVoices() {
   }
 
   const refreshVoices = () => {
-    loadVoices();
+    const voices = loadVoices();
+    runtime.speechPreferredVoiceKey = undefined;
     runtime.helpers?.renderAll?.();
-    return getVoiceCache();
+    return voices;
   };
 
   if (!runtime.speechVoicesListenerAttached && typeof synth.addEventListener === "function") {
@@ -193,23 +186,54 @@ speech.primeVoices = speech.primeVoices || function primeVoices() {
   return refreshVoices();
 };
 
+function getHebrewVoices() {
+  // A voice object cached before an iOS audio-session interruption may no
+  // longer be usable. Resolve it again at the moment of playback.
+  const voices = loadVoices().filter((voice) => /^(?:he|iw)(?:[-_]|$)/i.test(String(voice?.lang || "").trim()));
+  return voices.sort((left, right) => Number(right.localService === true) - Number(left.localService === true));
+}
+
+function voiceKey(voice) {
+  return voice?.voiceURI || voice?.name || "";
+}
+
+function canUseLanguageFallback() {
+  // On Apple mobile browsers the system can resolve a voice by language
+  // even when the browser's exposed voice inventory is incomplete.
+  const navigator = global.navigator;
+  return /iPhone|iPad|iPod/i.test(navigator?.userAgent || "") ||
+    (navigator?.platform === "MacIntel" && navigator?.maxTouchPoints > 1);
+}
+
 speech.getHebrewVoice = speech.getHebrewVoice || function getHebrewVoice() {
-  const voices = getVoiceCache().length ? getVoiceCache() : loadVoices();
-  return voices.find((voice) => /^he(?:-|$)/i.test(String(voice?.lang || "").trim())) || null;
+  return getHebrewVoices()[0] || null;
 };
 
 speech.isSupported = speech.isSupported || function isSupported() {
-  if (typeof global.SpeechSynthesisUtterance !== "function") return false;
-  return Boolean(speech.getHebrewVoice());
+  if (typeof global.SpeechSynthesisUtterance !== "function" || !getSpeechSynthesis()) return false;
+  return Boolean(speech.getHebrewVoice()) || canUseLanguageFallback();
 };
 
 speech.isEnabled = speech.isEnabled || function isEnabled() {
   return Boolean(getRuntime().state?.speech?.enabled);
 };
 
+function clearActiveSpeech(runtime, request) {
+  if (runtime.activeSpeech !== request) return false;
+  runtime.activeSpeech = null;
+  if (request?.timer != null) global.clearTimeout?.(request.timer);
+  return true;
+}
+
 speech.cancel = speech.cancel || function cancel() {
+  const runtime = getRuntime();
+  const request = runtime.activeSpeech;
+  clearActiveSpeech(runtime, request);
   const synth = getSpeechSynthesis();
   if (!synth) return;
+  // Don't cancel an idle native synthesizer immediately before speaking.
+  // WebKit can discard new utterances during cancellation.
+  if (!request && !synth.speaking && !synth.pending) return;
   try {
     synth.cancel();
   } catch {
@@ -221,34 +245,79 @@ speech.speak = speech.speak || function speak(payload, options = {}) {
   const runtime = getRuntime();
   if (!speech.isEnabled() && options.force !== true) return false;
   if (runtime.helpers?.isUiLocked?.()) return false;
-  if (!payload || !payload.text) return false;
-  if (!speech.isSupported()) return false;
+  if (!payload || !payload.text || typeof global.SpeechSynthesisUtterance !== "function") return false;
 
   const synth = getSpeechSynthesis();
-  const voice = speech.getHebrewVoice();
-  if (!synth || !voice) return false;
-
-  let utterance = null;
-  try {
-    utterance = new global.SpeechSynthesisUtterance(payload.text);
-  } catch {
-    return false;
-  }
-
-  utterance.lang = payload.lang || "he-IL";
-  utterance.voice = voice;
-  const rate = Number(options.rate);
-  if (Number.isFinite(rate) && rate > 0) {
-    utterance.rate = rate;
-  }
+  if (!synth) return false;
+  const voices = getHebrewVoices();
+  if (!voices.length && !canUseLanguageFallback()) return false;
+  const preferredVoice = runtime.speechPreferredVoiceKey === null
+    ? null
+    : voices.find((voice) => voiceKey(voice) === runtime.speechPreferredVoiceKey) || voices[0] || null;
 
   speech.cancel();
+  const rate = Number(options.rate);
+  const reportFailure = () => {
+    if (options.force !== true || runtime.helpers?.isUiLocked?.()) return;
+    const message = runtime.helpers?.t?.("speech.playbackFailed");
+    if (message) runtime.helpers?.setFeedback?.({ tone: "info", sentence: message });
+  };
 
-  try {
-    synth.speak(utterance);
-    return true;
-  } catch {
-    return false;
-  }
+  const start = (voice, retry) => {
+    const request = { utterance: null, timer: null };
+    const fail = (error, alreadyCleared = false) => {
+      if (!alreadyCleared && !clearActiveSpeech(runtime, request)) return false;
+      if (error === "canceled" || error === "interrupted") return false;
+      if (retry && error !== "not-allowed" && !runtime.helpers?.isUiLocked?.()) {
+        // Retry once with a different freshly resolved Hebrew voice, or let
+        // the system pick its Hebrew voice from the utterance's language.
+        const alternate = getHebrewVoices().find((item) => item !== voice && voiceKey(item) !== voiceKey(voice));
+        // If the asynchronous retry is denied a gesture, the next tap will
+        // still try the other voice rather than repeating the failed one.
+        runtime.speechPreferredVoiceKey = alternate ? voiceKey(alternate) : null;
+        return start(alternate || null, false);
+      }
+      reportFailure();
+      return false;
+    };
+
+    try {
+      const utterance = new global.SpeechSynthesisUtterance(payload.text);
+      request.utterance = utterance; // Retain it until the engine finishes.
+      utterance.lang = payload.lang || "he-IL";
+      if (voice) utterance.voice = voice;
+      if (Number.isFinite(rate) && rate > 0) utterance.rate = rate;
+      utterance.onstart = () => {
+        if (runtime.activeSpeech === request) runtime.speechPreferredVoiceKey = voice ? voiceKey(voice) : null;
+        if (request.timer != null) global.clearTimeout?.(request.timer);
+        request.timer = null;
+      };
+      utterance.onend = () => clearActiveSpeech(runtime, request);
+      utterance.onerror = (event) => fail(event?.error);
+      runtime.activeSpeech = request;
+      if (synth.paused && typeof synth.resume === "function") synth.resume();
+      // Some mobile audio interruptions leave the queue pending without
+      // emitting an error. Try once more instead of going silently idle.
+      if (typeof global.setTimeout === "function") {
+        request.timer = global.setTimeout(() => {
+          if (runtime.activeSpeech !== request) return;
+          // Detach this utterance before cancel's potentially synchronous
+          // error callback; then retry only this still-current request.
+          clearActiveSpeech(runtime, request);
+          try { synth.cancel(); } catch {}
+          fail("timeout", true);
+        }, 4000);
+      }
+      synth.speak(utterance);
+      return true;
+    } catch {
+      if (runtime.activeSpeech !== request) {
+        reportFailure();
+        return false;
+      }
+      return fail("synthesis-failed");
+    }
+  };
+  return start(preferredVoice, Boolean(voices.length));
 };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -21,6 +21,14 @@ split, and it conflicts on every overlapping session.
 **Risks / regressions to check:** <What could break or degrade>
 ```
 
+### 2026-12-25 19:57 EST — Recover Hebrew speech playback on mobile
+
+**Requested:** Fix silent sentence listening and general Hebrew vocalizations, and publish the fix to ivritelite.app.
+**Files changed:** `app/speech.js` — resolve fresh Hebrew voices on each playback, recognize legacy language tags, prefer local voices, retain utterances, resume a paused speech queue, avoid idle cancellation, allow Apple mobile language-only voice resolution, retry stalled/failed playback once and keep the fallback for the next tap. Guard old callbacks and timers against navigation. `app/bootstrap-data.js` — localized playback failure feedback. `index.html` — bump both shipped modules to `20261225a`. `tests/app-speech.test.js` and `tests/app-progress.test.js` — regression tests for voice churn, paused queue, iPhone/iPad inventory fallback, normal/slower playback, retry, cancellation and gesture denial. `task-log.md` — this entry.
+**Behavior changed:** Both manual sentence playback speeds and shared vocabulary/verb speech use the more resilient native speech engine path. On Apple mobile, a temporarily empty voice inventory no longer hides Listening or the speech controls. Existing speech preference and Hebrew text/respellings are preserved. Explicit playback failure is no longer silent from the app's point of view.
+**Tests run:** Baseline `npm test` — 534/534 passed with loopback/browser permission after initial restricted-server failure. Focused speech, app-progress and cache-bust checks passed. Final `npm test` — 542/542 passed, including rendered Chrome layout. Isolated mobile-sized Chromium loaded actual `index.html`; simulated missing iPhone voice inventory and verified both Listening buttons request the same Hebrew sentence at normal and 0.65 rates and receive engine start/end callbacks. `git diff --check` — passed. Remote preflight `git fetch origin` + `git rev-list --left-right --count HEAD...origin/main` — 0/0.
+**Risks / regressions to check:** The isolated desktop Chrome instances exposed no installed Hebrew voice, so the browser smoke test simulated speech events rather than demonstrating acoustic playback. The reported physical iPhone's speech service and audio route remain unverified. Test the live site on that device after deployment; no device settings or learning progress were changed.
+
 ### 2026-12-14 16:48 EST — Publish זועף vocabulary and Ido practice
 
 **Requested:** Push and deploy the completed זועף addition.
