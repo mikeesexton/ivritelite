@@ -11110,6 +11110,19 @@ const SENTENCE_EXPANSION_ROUND4 = [
     englishTokens: ["I forgot", "what", "we need", "to bring", "to kindergarten", "tomorrow", "does anyone", "remember"],
     hebrewDistractorPairs: [["זכרתי", "זָכַרְתִּי"], ["למה", "לָמָּה"], ["לקנות", "לִקְנוֹת"], ["אתמול", "אֶתְמוֹל"], ["לבית הספר", "לְבֵית הַסֵּפֶר"]],
     englishDistractors: ["I remembered", "when", "we want", "to buy", "to school", "yesterday"],
+    englishAlternates: [
+      {
+        text: "I forgot what we need to bring tomorrow to kindergarten, does anyone remember?",
+        tokens: ["I forgot", "what", "we need", "to bring", "tomorrow", "to kindergarten", "does anyone", "remember"],
+      },
+    ],
+    hebrewAlternates: [
+      {
+        text: "שכחתי מה צריך להביא לגן מחר, מישהי זוכרת?",
+        textNiqqud: "שָׁכַחְתִּי מָה צָרִיךְ לְהָבִיא לַגַּן מָחָר, מִישֶׁהִי זוֹכֶרֶת?",
+        tokenPairs: [["שכחתי", "שָׁכַחְתִּי"], ["מה", "מָה"], ["צריך", "צָרִיךְ"], ["להביא", "לְהָבִיא"], ["לגן", "לַגַּן"], ["מחר", "מָחָר"], ["מישהי", "מִישֶׁהִי"], ["זוכרת", "זוֹכֶרֶת"]],
+      },
+    ],
     notes: "The kindergarten parents' WhatsApp group (קבוצת ההורים) runs Israeli family life. מישהי זוכרת? uses the feminine — the unspoken assumption about who answers. גן = kindergarten."
   }),
   buildExpandedSentence({

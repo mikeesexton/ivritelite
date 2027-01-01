@@ -2563,6 +2563,43 @@ test("sentence builder marks colloquial_72's duration-final English wording corr
   );
 });
 
+test("colloquial_111 accepts both natural English place/time orders but rejects scrambled meanings", () => {
+  const prefix = ["I forgot", "what", "we need", "to bring"];
+  const suffix = ["does anyone", "remember"];
+  for (const [tokens, expected] of [
+    [[...prefix, "to kindergarten", "tomorrow", ...suffix], true],
+    [[...prefix, "tomorrow", "to kindergarten", ...suffix], true],
+    [["I forgot", "we need", "what", "to bring", "tomorrow", "to kindergarten", ...suffix], false],
+  ]) {
+    const harness = loadAppHarness([], [], [], { sentenceBank: loadRealSentenceBankEntries(["colloquial_111"]) });
+    const { document, state } = harness;
+    harness.app.utils.weightedRandomWord = (items) => items.find((item) => item.word.direction === "he2en")?.word || items[0]?.word;
+    state.mode = "sentenceBank";
+    state.sentenceBank.active = true;
+    harness.nextSentenceBankQuestion();
+
+    assert.equal(state.sentenceBank.currentQuestion.direction, "he2en");
+    fillSentenceAnswerByTap(document, tokens);
+    document.querySelector("#nextBtn").click();
+
+    assert.equal(state.sentenceBank.currentQuestion.wasLastAnswerCorrect, expected);
+    assert.equal(state.sessionScore, expected ? 1 : 0);
+    assert.equal(state.sentenceBank.wrongAnswers, expected ? 0 : 1);
+    assert.equal(state.sentenceBank.reviewQueue.length, expected ? 0 : 1);
+    if (expected) {
+      assert.ok(getSentenceSlots(document).every((slot) => slot.classList.contains("correct") && !slot.classList.contains("wrong")));
+    }
+  }
+});
+
+test("colloquial_111 accepts the Hebrew place-before-time order", () => {
+  const { state } = answerRealSentenceInHebrew(
+    "colloquial_111",
+    ["שכחתי", "מה", "צריך", "להביא", "לגן", "מחר", "מישהי", "זוכרת"]
+  );
+  assert.equal(state.sentenceBank.currentQuestion.wasLastAnswerCorrect, true);
+});
+
 // The feminine tiles have to be rendered for the tap to land at all, so this
 // covers both halves: the chip reaches the pool, and the answer is accepted.
 test("sentence builder lets a learner answer in the feminine on a gender-alternate row", () => {

@@ -21,6 +21,14 @@ split, and it conflicts on every overlapping session.
 **Risks / regressions to check:** <What could break or degrade>
 ```
 
+### 2027-01-01 13:42 EST — Accept kindergarten sentence's natural alternate word order
+
+**Requested:** Fix the incorrect grading shown in the screenshot of colloquial_111: "I forgot what we need to bring tomorrow to kindergarten, does anyone remember?"
+**Files changed:** `sentence-bank-data.js` — add the reviewed English time-before-place and Hebrew place-before-time variants using the same tiles. `index.html` — bump the sentence data cache key to `20270101a`. `tests/app-progress.test.js` — exercise the actual row through the quiz's tap-and-submit path, both English orders and a deliberately scrambled order, checking score and review queue as well as green feedback; exercise the Hebrew alternate. `tests/sentence-bank-data.test.js` — retain the new alternate in the adjunct-order audit. `task-log.md` — this entry.
+**Behavior changed:** Both idiomatic arrangements of the place and time phrases now earn credit in translation practice. Exact-order listening and checks on other word orders are unchanged. A targeted review of other time/place rows confirmed the existing explicit-alternate mechanism is appropriate; no blanket permutation matching was added.
+**Tests run:** Baseline `npm test` — initial loopback sandbox denial, then 542/542 passed with local server permissions. New focused tests reproduced both false negatives before the data fix; after fix 3/3 focused tests passed. Full `npm test` — 544/544 passed including rendered Chrome layout. `git diff --check` — passed. Remote preflight `git fetch origin` and `git rev-list --left-right --count HEAD...origin/main` — 0/0.
+**Risks / regressions to check:** Previously recorded misses are not changed retroactively. Reload to retrieve the new data asset; an already-restored question with changed alternates may be discarded under the existing session consistency rule. Verify the live Pages deployment and exact row.
+
 ### 2026-12-25 19:57 EST — Recover Hebrew speech playback on mobile
 
 **Requested:** Fix silent sentence listening and general Hebrew vocalizations, and publish the fix to ivritelite.app.

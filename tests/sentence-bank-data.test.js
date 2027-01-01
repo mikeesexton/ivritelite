@@ -2964,6 +2964,7 @@ test("the adjunct-order sweep keeps its accepted English reorderings", () => {
     ["everyday_238", "You can cook in a saucepan over a low flame."],
     ["colloquial_26", "I took a number and I've already been waiting in line an hour."],
     ["colloquial_45", "How about coffee after work tomorrow?"],
+    ["colloquial_111", "I forgot what we need to bring tomorrow to kindergarten, does anyone remember?"],
     ["inbal_75", "We lit a memorial candle yesterday in memory of my grandfather."],
   ];
 
